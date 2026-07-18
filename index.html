@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AGY Financial Terminal - AI Equity Research</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              bg: '#090d16',
+              card: '#111827',
+              border: '#1f2937',
+              accent: '#3b82f6',
+              cyan: '#06b6d4',
+              green: '#10b981',
+              yellow: '#f59e0b',
+              red: '#ef4444'
+            }
+          },
+          fontFamily: {
+            sans: ['Outfit', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Marked Markdown Parser -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <!-- React & Babel -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    /* Premium Fintech Dark Theme CSS Styling */
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Outfit:wght@300;400;500;600;700&display=swap');
+
+    :root {
+      --bg-primary: #090d16;
+      --bg-secondary: #111827;
+      --bg-card: #1f2937;
+      --border-color: #374151;
+      --text-primary: #f9fafb;
+      --text-secondary: #9ca3af;
+      --accent-blue: #3b82f6;
+      --accent-cyan: #06b6d4;
+      --accent-green: #10b981;
+      --accent-yellow: #f59e0b;
+      --accent-red: #ef4444;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    code, pre, .terminal-text {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Scrollbar styling */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-primary);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2e3b4e;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3b82f6;
+    }
+
+    /* Animation classes */
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 1; }
+    }
+
+    .glow-glow {
+      animation: pulseGlow 2s infinite ease-in-out;
+    }
+
+    @keyframes scanline {
+      0% { transform: translateY(-100%); }
+      100% { transform: translateY(100%); }
+    }
+
+    .scanline::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: rgba(6, 182, 212, 0.1);
+      animation: scanline 6s linear infinite;
+      pointer-events: none;
+    }
+
+    /* Print styling for PDF export */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-page-break {
+        page-break-before: always;
+      }
+      .card, .bg-card, .bg-secondary {
+        background: #ffffff !important;
+        border: 1px solid #cccccc !important;
+        color: #000000 !important;
+        box-shadow: none !important;
+      }
+      .text-primary {
+        color: #000000 !important;
+      }
+      .text-secondary {
+        color: #555555 !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-brand-bg text-gray-100 min-h-screen">
+  
+  <div id="root"></div>
+
+  <!-- Inline Application Code -->
+  <script type="text/babel">
+    // Mock database mimicking Alpha Vantage and Financial Modeling Prep APIs
+    const COMPANY_DATABASE = {
+      "RELIANCE": {
+        "profile": {
+          "name": "Reliance Industries Ltd",
+          "ticker": "RELIANCE",
+          "isin": "INE002A01018",
+          "exchange": "NSE",
+          "sector": "Energy & Conglomerate",
+          "industry": "Oil & Gas, Retail, Telecom",
+          "marketCap": 20450000000000,
+          "enterpriseValue": 23150000000000,
+          "currentPrice": 3050.25,
+          "high52Week": 3210.00,
+          "low52Week": 2220.15,
+          "marketCapCategory": "Mega Cap",
+          "ceo": "Mukesh Ambani",
+          "headquarters": "Mumbai, Maharashtra, India",
+          "employees": "389,000",
+          "listingExchange": "National Stock Exchange of India (NSE)",
+          "promoterHolding": 50.39,
+          "institutionalHolding": 38.25,
+          "publicHolding": 11.36,
+          "dividendYield": 0.33,
+          "beta": 1.12,
+          "eps": 108.40,
+          "bookValue": 1285.50,
+          "peRatio": 28.14,
+          "pbRatio": 2.37,
+          "evEbitda": 18.4
+        },
+        "financialStatements": {
+          "years": ["2023", "2024", "2025"],
+          "incomeStatement": [
+            { "year": "2023", "revenue": 892520, "ebitda": 142860, "netIncome": 66700, "eps": 98.6 },
+            { "year": "2024", "revenue": 974860, "ebitda": 154670, "netIncome": 69620, "eps": 102.9 },
+            { "year": "2025", "revenue": 1006110, "ebitda": 178550, "netIncome": 73710, "eps": 108.4 }
+          ],
+          "balanceSheet": [
+            { "year": "2023", "assets": 1640230, "liabilities": 789120, "equity": 851110, "debt": 315400 },
+            { "year": "2024", "assets": 1755100, "liabilities": 820100, "equity": 935000, "debt": 328000 },
+            { "year": "2025", "assets": 1920500, "liabilities": 880400, "equity": 1040100, "debt": 341000 }
+          ],
+          "cashFlow": [
+            { "year": "2023", "operating": 115200, "investing": -94500, "financing": -18400 },
+            { "year": "2024", "operating": 128100, "investing": -102000, "financing": -21000 },
+            { "year": "2025", "operating": 145000, "investing": -118000, "financing": -24000 }
+          ]
+        },
+        "ratios": {
+          "roe": { "value": 7.08, "health": "moderate", "desc": "Return on Equity measures profitability relative to shareholder's equity." },
+          "roce": { "value": 9.30, "health": "moderate", "desc": "Return on Capital Employed shows efficiency in allocating capital." },
+          "debtEquity": { "value": 0.33, "health": "healthy", "desc": "A D/E ratio under 1.0 indicates stable leverage." },
+          "currentRatio": { "value": 1.18, "health": "moderate", "desc": "Measures short-term liquidity. Ideal is > 1.5." },
+          "epsGrowth": { "value": 5.34, "health": "moderate", "desc": "Earnings Per Share growth from previous year." },
+          "netProfitMargin": { "value": 7.32, "health": "moderate", "desc": "Net profit generated as a percentage of revenue." }
+        },
+        "historicalPrices": [
+          { "date": "2026-07-10", "close": 3010 },
+          { "date": "2026-07-13", "close": 3035 },
+          { "date": "2026-07-14", "close": 3020 },
+          { "date": "2026-07-15", "close": 3042 },
+          { "date": "2026-07-16", "close": 3058 },
+          { "date": "2026-07-17", "close": 3050.25 }
+        ],
+        "aiReport": {
+          "recommendation": "BUY",
+          "confidence": "High",
+          "targetPrice": "3,450",
+          "thesis": "Reliance Industries is transitioning from a traditional petrochemical giant to an omni-channel digital and retail powerhouse. Retail and Jio telecommunications are expanding margins, offsetting refining cyclicality. Strong balance sheet leverage profile adds security.",
+          "sections": {
+            "businessSummary": "Reliance Industries Limited is a diversified conglomerate with market-leading positions in refining, petrochemicals, digital services (Jio), and organized retail. The company's integration from crude oil processing to customer-facing retail outlets creates significant operational synergies.",
+            "industryOverview": "The energy sector is cyclical, but India's increasing fuel demand secures consistent refining throughput. Meanwhile, the telecom sector has consolidated into an oligopoly, allowing Jio to increase average revenue per user (ARPU). Organised retail exhibits low penetration nationwide, promising double-digit growth.",
+            "competitivePosition": "Jio commands over 440 million subscribers, creating high switching costs. Reliance Retail is larger than the next ten competitors combined, providing immense pricing power. Porter's Five Forces analysis highlights: Threat of New Entrants (Low), Bargaining Power of Buyers (Low to Moderate), Bargaining Power of Suppliers (Moderate), Competitive Rivalry (Moderate).",
+            "financialHighlights": "FY2025 revenue hit ₹10.06 Lakh Crore, a 3.2% increase. EBITDA expanded to ₹1,78,550 Crore driven by robust telecom margins. Current net debt/EBITDA stands at a comfortable 1.2x, presenting minimal balance sheet risk.",
+            "swot": {
+              "strengths": ["Market leader in Telecom & Retail", "Highly integrated oil-to-chemical (O2C) value chain", "Visionary management under Mukesh Ambani"],
+              "weaknesses": ["Capital-intensive digital network rollouts", "O2C sector subject to global commodity price volatility"],
+              "opportunities": ["Green energy transition (Giga factories in Gujarat)", "Monetization of 5G enterprise services & JioAirFiber"],
+              "threats": ["Regulatory shifts in domestic tariff pricing", "Global macroeconomic slowdown affecting petrochemical margins"]
+            },
+            "keyRisks": "1. Slower-than-expected monetization of green energy gigaprojects.\n2. Unexpected government interventions in pricing of domestic oil or telecom tariffs.",
+            "valuationSummary": "Base-case DCF valuation models an intrinsic value of ₹3,450 per share, implying a 13% upside. Under a Bear Case scenario (growth slows to 4%, discount rate 12%), intrinsic value is ₹2,800. In a Bull Case (growth 9%, discount rate 10%), value reaches ₹3,920."
+          }
+        }
+      },
+      "TCS": {
+        "profile": {
+          "name": "Tata Consultancy Services Ltd",
+          "ticker": "TCS",
+          "isin": "INE467B01029",
+          "exchange": "NSE",
+          "sector": "Technology",
+          "industry": "IT Services & Consulting",
+          "marketCap": 14280000000000,
+          "enterpriseValue": 13950000000000,
+          "currentPrice": 3950.80,
+          "high52Week": 4250.00,
+          "low52Week": 3150.00,
+          "marketCapCategory": "Mega Cap",
+          "ceo": "K. Krithivasan",
+          "headquarters": "Mumbai, Maharashtra, India",
+          "employees": "601,000",
+          "listingExchange": "National Stock Exchange of India (NSE)",
+          "promoterHolding": 72.41,
+          "institutionalHolding": 22.15,
+          "publicHolding": 5.44,
+          "dividendYield": 1.25,
+          "beta": 0.85,
+          "eps": 128.50,
+          "bookValue": 285.40,
+          "peRatio": 30.75,
+          "pbRatio": 13.84,
+          "evEbitda": 22.1
+        },
+        "financialStatements": {
+          "years": ["2023", "2024", "2025"],
+          "incomeStatement": [
+            { "year": "2023", "revenue": 225450, "ebitda": 59200, "netIncome": 42150, "eps": 115.2 },
+            { "year": "2024", "revenue": 240890, "ebitda": 62100, "netIncome": 45900, "eps": 125.4 },
+            { "year": "2025", "revenue": 251800, "ebitda": 66200, "netIncome": 47250, "eps": 128.5 }
+          ],
+          "balanceSheet": [
+            { "year": "2023", "assets": 142500, "liabilities": 41200, "equity": 101300, "debt": 0 },
+            { "year": "2024", "assets": 158200, "liabilities": 43500, "equity": 114700, "debt": 0 },
+            { "year": "2025", "assets": 172900, "liabilities": 46800, "equity": 126100, "debt": 0 }
+          ],
+          "cashFlow": [
+            { "year": "2023", "operating": 41960, "investing": -8400, "financing": -33500 },
+            { "year": "2024", "operating": 44300, "investing": -9200, "financing": -35100 },
+            { "year": "2025", "operating": 46800, "investing": -10100, "financing": -36700 }
+          ]
+        },
+        "ratios": {
+          "roe": { "value": 37.47, "health": "healthy", "desc": "Exceptional return on equity profile reflecting asset-light services model." },
+          "roce": { "value": 52.50, "health": "healthy", "desc": "Outstanding capital return metrics due to low debt and working capital requirements." },
+          "debtEquity": { "value": 0.00, "health": "healthy", "desc": "Zero long-term debt delivers a highly secure capital structure." },
+          "currentRatio": { "value": 2.69, "health": "healthy", "desc": "Highly liquid, safely exceeding working capital requirements." },
+          "epsGrowth": { "value": 2.47, "health": "moderate", "desc": "Moderate EPS expansion reflecting IT spending slowdown in major Western markets." },
+          "netProfitMargin": { "value": 18.76, "health": "healthy", "desc": "Industry-leading margins due to offshore talent efficiency." }
+        },
+        "historicalPrices": [
+          { "date": "2026-07-10", "close": 3910 },
+          { "date": "2026-07-13", "close": 3925 },
+          { "date": "2026-07-14", "close": 3940 },
+          { "date": "2026-07-15", "close": 3948 },
+          { "date": "2026-07-16", "close": 3955 },
+          { "date": "2026-07-17", "close": 3950.80 }
+        ],
+        "aiReport": {
+          "recommendation": "HOLD",
+          "confidence": "High",
+          "targetPrice": "4,100",
+          "thesis": "TCS is a global IT services bellwether with a peerless ROE/ROCE profile. While its structural fundamentals remain outstanding, current valuations represent fair value considering near-term IT spend optimization in US/Europe and lower revenue growth rates.",
+          "sections": {
+            "businessSummary": "Tata Consultancy Services is India's largest IT service exporter. It assists global enterprise clients across BFSI, retail, manufacturing, and life sciences through cloud migration, cybersecurity consulting, application development, and AI engineering.",
+            "industryOverview": "The IT consulting sector faces temporary cyclical headwinds as enterprise clients optimize tech budgets and focus on near-term ROI. However, long-term secular growth in generative AI, cloud infrastructure, and cybersecurity guarantees sustained structural demand.",
+            "competitivePosition": "TCS is positioned high in major analyst quadrants (Gartner, Forrester). Its 'MasterCraft' toolsuite and low attrition rate preserve a strong talent pipeline. Porter's Five Forces highlights: Threat of New Entrants (Low), Bargaining Power of Buyers (High - clients negotiating rates), Competitive Rivalry (High - competition with Infosys, Accenture).",
+            "financialHighlights": "FY2025 revenue rose 4.5% to ₹2.51 Lakh Crore. Net profit margins remained extremely resilient at 18.76%, showcasing unmatched operating leverage.",
+            "swot": {
+              "strengths": ["Industry leading return ratios (ROE ~37%)", "Deep strategic partnerships with hyperscalers (AWS, Azure, Google Cloud)", "Zero debt capital structure"],
+              "weaknesses": ["Geographic concentration with >50% revenue from North America", "High employee costs relative to local scaling competitors"],
+              "opportunities": ["Generative AI consulting and enterprise architecture design", "Vendor consolidation favors large-scale players like TCS"],
+              "threats": ["Protectionist immigration changes in primary Western markets", "Wage inflation in India eroding the offshore cost arbitrage"]
+            },
+            "keyRisks": "1. Persistent macro weakness in US BFSI sector delaying discretionary software spend.\n2. Quick commoditization of initial cloud integration workflows.",
+            "valuationSummary": "DCF analysis gives an intrinsic value of ₹4,100, which is only 3.7% above current price. Suggests limited near-term capital appreciation upside."
+          }
+        }
+      },
+      "INFY": {
+        "profile": {
+          "name": "Infosys Ltd",
+          "ticker": "INFY",
+          "isin": "INE009A01021",
+          "exchange": "NSE",
+          "sector": "Technology",
+          "industry": "IT Services & Consulting",
+          "marketCap": 6800000000000,
+          "enterpriseValue": 6650000000000,
+          "currentPrice": 1640.40,
+          "high52Week": 1780.00,
+          "low52Week": 1350.00,
+          "marketCapCategory": "Large Cap",
+          "ceo": "Salil Parekh",
+          "headquarters": "Bengaluru, Karnataka, India",
+          "employees": "317,000",
+          "listingExchange": "National Stock Exchange of India (NSE)",
+          "promoterHolding": 14.94,
+          "institutionalHolding": 70.80,
+          "publicHolding": 14.26,
+          "dividendYield": 2.10,
+          "beta": 0.95,
+          "eps": 62.40,
+          "bookValue": 210.80,
+          "peRatio": 26.28,
+          "pbRatio": 7.78,
+          "evEbitda": 18.6
+        },
+        "financialStatements": {
+          "years": ["2023", "2024", "2025"],
+          "incomeStatement": [
+            { "year": "2023", "revenue": 146760, "ebitda": 35120, "netIncome": 24100, "eps": 57.8 },
+            { "year": "2024", "revenue": 153670, "ebitda": 36800, "netIncome": 26230, "eps": 61.1 },
+            { "year": "2025", "revenue": 159800, "ebitda": 38100, "netIncome": 27240, "eps": 62.4 }
+          ],
+          "balanceSheet": [
+            { "year": "2023", "assets": 98500, "liabilities": 26400, "equity": 72100, "debt": 0 },
+            { "year": "2024", "assets": 108400, "liabilities": 28900, "equity": 79500, "debt": 0 },
+            { "year": "2025", "assets": 118600, "liabilities": 31200, "equity": 87400, "debt": 0 }
+          ],
+          "cashFlow": [
+            { "year": "2023", "operating": 23400, "investing": -4100, "financing": -19000 },
+            { "year": "2024", "operating": 25200, "investing": -4600, "financing": -20400 },
+            { "year": "2025", "operating": 26400, "investing": -5100, "financing": -21100 }
+          ]
+        },
+        "ratios": {
+          "roe": { "value": 31.17, "health": "healthy", "desc": "Strong capital efficiency, returning substantial dividends and buybacks to shareholders." },
+          "roce": { "value": 43.60, "health": "healthy", "desc": "Excellent return relative to capital employed, indicating premium execution." },
+          "debtEquity": { "value": 0.00, "health": "healthy", "desc": "Maintains zero long-term debt, minimizing insolvency threats." },
+          "currentRatio": { "value": 2.45, "health": "healthy", "desc": "Healthy liquid buffers to service vendor bills and employee payroll." },
+          "epsGrowth": { "value": 2.12, "health": "moderate", "desc": "Muted earnings growth reflection of broader tech spend stabilization." },
+          "netProfitMargin": { "value": 17.04, "health": "healthy", "desc": "Highly competitive profit margin for global scale IT." }
+        },
+        "historicalPrices": [
+          { "date": "2026-07-10", "close": 1625 },
+          { "date": "2026-07-13", "close": 1630 },
+          { "date": "2026-07-14", "close": 1618 },
+          { "date": "2026-07-15", "close": 1635 },
+          { "date": "2026-07-16", "close": 1642 },
+          { "date": "2026-07-17", "close": 1640.40 }
+        ],
+        "aiReport": {
+          "recommendation": "BUY",
+          "confidence": "Medium",
+          "targetPrice": "1,920",
+          "thesis": "Infosys exhibits high relative growth agility. Its digital-first pipeline, particularly in Cloud and Cobalt systems, positions it uniquely to capture digital transformation rebounds faster than peer bellwethers. Dividend yields offer good downside protection.",
+          "sections": {
+            "businessSummary": "Infosys is a global leader in next-generation digital services and consulting. The company's 'Cobalt' cloud suite and 'Topaz' AI-first set of services are driving client interest in IT system modernization.",
+            "industryOverview": "The technology services sector is evolving from standard support applications to custom generative AI orchestrations. Demand is resilient but requires continuous reskilling of labor.",
+            "competitivePosition": "Positioned as a Leader in cloud consulting globally. Intense competition requires competitive pricing, which Infosys manages via highly optimized offshore Delivery Centers. Porter's Five Forces highlights: Rivalry (High), Buyer Power (High), Threat of Substitutes (Low).",
+            "financialHighlights": "FY2025 revenue stood at ₹1.59 Lakh Crore with net income crossing ₹27,240 Crore. Free cash flows are highly reliable, running at nearly 90% conversion.",
+            "swot": {
+              "strengths": ["Pre-eminent brand in digital transformation", "High Free Cash Flow conversion rate", "Excellent corporate governance standard"],
+              "weaknesses": ["Higher employee attrition volatility compared to TCS", "Vulnerability to US visa policy amendments"],
+              "opportunities": ["Topaz AI platform deployment", "Large deals pipeline expansion in European manufacturing clients"],
+              "threats": ["Intense wage pressures during demand recoveries", "Client insourcing of core tech capability"]
+            },
+            "keyRisks": "1. Macro recession in North America causing delay of digital pipeline projects.\n2. Increased pricing pressure in legacy maintenance contracts.",
+            "valuationSummary": "DCF analysis implies a fair value of ₹1,920 per share (under 8% discount rate, 6% terminal growth), representing a 17% upside margin of safety."
+          }
+        }
+      },
+      "AAPL": {
+        "profile": {
+          "name": "Apple Inc",
+          "ticker": "AAPL",
+          "isin": "US0378331005",
+          "exchange": "NASDAQ",
+          "sector": "Technology",
+          "industry": "Consumer Electronics",
+          "marketCap": 3250000000000,
+          "enterpriseValue": 3290000000000,
+          "currentPrice": 218.50,
+          "high52Week": 235.00,
+          "low52Week": 165.00,
+          "marketCapCategory": "Mega Cap",
+          "ceo": "Tim Cook",
+          "headquarters": "Cupertino, California, USA",
+          "employees": "161,000",
+          "listingExchange": "NASDAQ Global Select",
+          "promoterHolding": 0.00,
+          "institutionalHolding": 58.70,
+          "publicHolding": 41.30,
+          "dividendYield": 0.45,
+          "beta": 1.22,
+          "eps": 6.60,
+          "bookValue": 4.80,
+          "peRatio": 33.10,
+          "pbRatio": 45.52,
+          "evEbitda": 25.8
+        },
+        "financialStatements": {
+          "years": ["2023", "2024", "2025"],
+          "incomeStatement": [
+            { "year": "2023", "revenue": 383285, "ebitda": 125820, "netIncome": 96995, "eps": 6.13 },
+            { "year": "2024", "revenue": 391000, "ebitda": 128500, "netIncome": 98500, "eps": 6.30 },
+            { "year": "2025", "revenue": 412000, "ebitda": 137400, "netIncome": 104500, "eps": 6.60 }
+          ],
+          "balanceSheet": [
+            { "year": "2023", "assets": 352580, "liabilities": 290400, "equity": 62180, "debt": 111000 },
+            { "year": "2024", "assets": 361000, "liabilities": 294000, "equity": 67000, "debt": 108000 },
+            { "year": "2025", "assets": 385000, "liabilities": 308000, "equity": 77000, "debt": 105000 }
+          ],
+          "cashFlow": [
+            { "year": "2023", "operating": 110540, "investing": -3700, "financing": -108500 },
+            { "year": "2024", "operating": 115000, "investing": -4200, "financing": -110000 },
+            { "year": "2025", "operating": 122000, "investing": -5000, "financing": -115000 }
+          ]
+        },
+        "ratios": {
+          "roe": { "value": 135.71, "health": "healthy", "desc": "Astonishing ROE achieved through massive share buyback programs shrinking equity denominator." },
+          "roce": { "value": 57.38, "health": "healthy", "desc": "Outstanding capital return reflecting highly optimized global component supply chains." },
+          "debtEquity": { "value": 1.36, "health": "moderate", "desc": "Leverage is well-controlled relative to massive operating cash flows." },
+          "currentRatio": { "value": 1.25, "health": "moderate", "desc": "Typical tech working capital levels, backed by instant access to bond markets." },
+          "epsGrowth": { "value": 4.76, "health": "moderate", "desc": "Earnings growth stabilized by share retirements and services growth." },
+          "netProfitMargin": { "value": 25.36, "health": "healthy", "desc": "Premium hardware margins and high-margin services ecosystem." }
+        },
+        "historicalPrices": [
+          { "date": "2026-07-10", "close": 215.10 },
+          { "date": "2026-07-13", "close": 217.40 },
+          { "date": "2026-07-14", "close": 216.50 },
+          { "date": "2026-07-15", "close": 218.00 },
+          { "date": "2026-07-16", "close": 219.10 },
+          { "date": "2026-07-17", "close": 218.50 }
+        ],
+        "aiReport": {
+          "recommendation": "HOLD",
+          "confidence": "High",
+          "targetPrice": "225",
+          "thesis": "Apple's hardware ecosystem remains highly sticky, driving high-margin Services revenue. However, near-term growth relies heavily on Apple Intelligence adoption cycles, and the current PE ratio of 33x leaves minimal room for execution misses.",
+          "sections": {
+            "businessSummary": "Apple Inc design, manufactures, and markets smartphones, personal computers, tablets, wearables, and accessories worldwide. Its Services segment includes App Store, Apple Pay, iCloud, and streaming.",
+            "industryOverview": "Global smartphone markets are mature, showing low-single-digit volumetric growth. Premiumization and recurring ecosystem services are the primary value drivers.",
+            "competitivePosition": "High switching costs via proprietary iOS system lock-in. Unrivaled brand equity allows premium hardware pricing. Porter's Five Forces shows: Supplier Power (Moderate), Buyer Power (Low), Substitution (Low).",
+            "financialHighlights": "FY2025 revenue grew to $412 Billion. Net Income hit a historic $104.5 Billion, with Services contributing over 30% to operating profit margins.",
+            "swot": {
+              "strengths": ["Premium brand pricing power", "Massive active device ecosystem (>2 billion units)", "Extremely strong cash flow generation"],
+              "weaknesses": ["Heavy concentration in iPhone sales (~50% of revenue)", "Stagnating unit sales growth in Greater China"],
+              "opportunities": ["Apple Intelligence integration driving hardware upgrade cycles", "Expansion of fintech services (Apple Card/Savings)"],
+              "threats": ["Antitrust scrutiny in the US and EU regarding App Store commissions", "Supply chain vulnerability to geopolitical friction in East Asia"]
+            },
+            "keyRisks": "1. Regulatory rulings forcing opening of iOS system to third-party stores without fee collections.\n2. Delays in rolling out generative AI features in foreign language markets.",
+            "valuationSummary": "Base DCF valuation indicates a fair value of $225 per share. The stock is currently trading close to this valuation, offering limited margin of safety."
+          }
+        }
+      }
+    };
+
+    const { useState, useEffect, useRef } = React;
+
+    // Simple helper to format currency
+    const formatCurrency = (val, currency = '₹') => {
+      if (val === undefined || val === null || isNaN(val)) return 'Data currently unavailable.';
+      if (val >= 1000000000000) return `${currency}${(val / 1000000000000).toFixed(2)} T`;
+      if (val >= 10000000) return `${currency}${(val / 10000000).toFixed(2)} Cr`;
+      if (val >= 100000) return `${currency}${(val / 100000).toFixed(2)} L`;
+      if (val >= 1000) return `${currency}${val.toLocaleString()}`;
+      return `${currency}${val}`;
+    };
+
+    // Help Guide Modal Component
+    function HowToUseModal({ isOpen, onClose }) {
+      if (!isOpen) return null;
+      return (
+        <div className="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-brand-card border border-brand-border rounded-xl max-w-2xl w-full overflow-hidden shadow-2xl">
+            <div className="p-6 border-b border-brand-border flex justify-between items-center bg-gray-900/50">
+              <h3 className="text-xl font-bold flex items-center text-brand-cyan">
+                <i data-lucide="help-circle" className="mr-2"></i> How to Use AGY Terminal
+              </h3>
+              <button onClick={onClose} className="text-gray-400 hover:text-white transition">
+                <span className="text-2xl">&times;</span>
+              </button>
+            </div>
+            <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+              <div className="flex gap-4">
+                <div className="w-8 h-8 rounded-full bg-brand-accent/20 text-brand-cyan flex items-center justify-center font-bold shrink-0">1</div>
+                <div>
+                  <h4 className="font-semibold text-white">Search a Publicly Traded Company</h4>
+                  <p className="text-gray-400 text-sm mt-1">Enter a company name, ticker symbol, or ISIN in the search bar. Example: <strong>RELIANCE</strong>, <strong>TCS</strong>, <strong>INFY</strong>, or <strong>AAPL</strong>.</p>
+                </div>
+              </div>
+              <div className="flex gap-4">
+                <div className="w-8 h-8 rounded-full bg-brand-accent/20 text-brand-cyan flex items-center justify-center font-bold shrink-0">2</div>
+                <div>
+                  <h4 className="font-semibold text-white">Explore Financial Data & Ratios</h4>
+                  <p className="text-gray-400 text-sm mt-1">Navigate through <strong>Income Statement</strong>, <strong>Balance Sheet</strong>, and <strong>Cash Flow</strong> tabs. Check visual charts and the color-coded financial ratio health dashboard.</p>
+                </div>
+              </div>
+              <div className="flex gap-4">
+                <div className="w-8 h-8 rounded-full bg-brand-accent/20 text-brand-cyan flex items-center justify-center font-bold shrink-0">3</div>
+                <div>
+                  <h4 className="font-semibold text-white">Run Custom DCF Valuations</h4>
+                  <p className="text-gray-400 text-sm mt-1">Adjust parameters like growth rates, discount rate, and terminal growth. The terminal instantly validates inputs and computes base/bull/bear case intrinsic values.</p>
+                </div>
+              </div>
+              <div className="flex gap-4">
+                <div className="w-8 h-8 rounded-full bg-brand-accent/20 text-brand-cyan flex items-center justify-center font-bold shrink-0">4</div>
+                <div>
+                  <h4 className="font-semibold text-white">Generate AI Equity Research Report</h4>
+                  <p className="text-gray-400 text-sm mt-1">Click the <strong>"Generate AI Research Report"</strong> button. The terminal streams execution logs and renders an exhaustive, institutional-grade equity analysis report with Buy/Hold/Sell consensus.</p>
+                </div>
+              </div>
+            </div>
+            <div className="p-4 bg-gray-900/30 border-t border-brand-border flex justify-end">
+              <button onClick={onClose} className="px-5 py-2 bg-brand-accent hover:bg-blue-600 text-white rounded font-medium transition text-sm">
+                Acknowledge & Close
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // Financial Terminal App
+    function App() {
+      const [searchQuery, setSearchQuery] = useState('');
+      const [activeCompany, setActiveCompany] = useState(null);
+      const [searchError, setSearchError] = useState('');
+      const [searchSuggestions, setSearchSuggestions] = useState([]);
+      const [isHowToUseOpen, setIsHowToUseOpen] = useState(false);
+      const [researchHistory, setResearchHistory] = useState(['RELIANCE', 'TCS', 'AAPL']);
+      
+      // Tabs
+      const [financialTab, setFinancialTab] = useState('income');
+      const [mainTab, setMainTab] = useState('overview');
+
+      // DCF Inputs
+      const [dcfInputs, setDcfInputs] = useState({
+        growthRate: 8,
+        discountRate: 10,
+        terminalGrowth: 4,
+        forecastPeriod: 5
+      });
+      const [dcfValuationResult, setDcfValuationResult] = useState(null);
+      const [dcfError, setDcfError] = useState('');
+
+      // AI Report Loading State
+      const [aiReportLogs, setAiReportLogs] = useState([]);
+      const [isGeneratingReport, setIsGeneratingReport] = useState(false);
+      const [activeReport, setActiveReport] = useState(null);
+
+      // Chat assistant state
+      const [chatMessages, setChatMessages] = useState([
+        { role: 'assistant', content: 'Welcome to the AI Financial Chat. I can explain financial ratios, compare companies, and synthesize reports. Ask me anything!' }
+      ]);
+      const [chatInput, setChatInput] = useState('');
+      const [chatLoading, setChatLoading] = useState(false);
+
+      // Competitor state
+      const [compareList, setCompareList] = useState([]);
+
+      // Refs
+      const statementChartRef = useRef(null);
+      const chartInstance = useRef(null);
+
+      // Initialize Lucide icons on changes
+      useEffect(() => {
+        if (window.lucide) {
+          window.lucide.createIcons();
+        }
+      }, [activeCompany, searchSuggestions, isHowToUseOpen, isGeneratingReport, activeReport, mainTab, compareList]);
+
+      // Update suggestions on search query input
+      useEffect(() => {
+        if (!searchQuery.trim()) {
+          setSearchSuggestions([]);
+          return;
+        }
+        const sanitized = searchQuery.toUpperCase();
+        const matches = Object.keys(COMPANY_DATABASE).filter(ticker => 
+          ticker.includes(sanitized) || 
+          COMPANY_DATABASE[ticker].profile.name.toUpperCase().includes(sanitized)
+        );
+        setSearchSuggestions(matches);
+      }, [searchQuery]);
+
+      // Calculate DCF Valuation based on inputs
+      useEffect(() => {
+        if (!activeCompany) return;
+        validateAndCalculateDCF();
+      }, [dcfInputs, activeCompany]);
+
+      // Render Chart.js visual chart
+      useEffect(() => {
+        if (!activeCompany || mainTab !== 'overview') return;
+        
+        const ctx = statementChartRef.current;
+        if (!ctx) return;
+
+        if (chartInstance.current) {
+          chartInstance.current.destroy();
+        }
+
+        const { incomeStatement, years } = activeCompany.financialStatements;
+        const revenues = incomeStatement.map(s => s.revenue);
+        const netIncomes = incomeStatement.map(s => s.netIncome);
+
+        chartInstance.current = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: years,
+            datasets: [
+              {
+                label: 'Revenue',
+                data: revenues,
+                backgroundColor: '#3b82f6',
+                borderColor: '#2563eb',
+                borderWidth: 1
+              },
+              {
+                label: 'Net Income',
+                data: netIncomes,
+                backgroundColor: '#10b981',
+                borderColor: '#059669',
+                borderWidth: 1
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                labels: { color: '#f3f4f6', font: { family: 'Outfit' } }
+              }
+            },
+            scales: {
+              y: {
+                grid: { color: '#1f2937' },
+                ticks: { color: '#9ca3af' }
+              },
+              x: {
+                grid: { color: '#1f2937' },
+                ticks: { color: '#9ca3af' }
+              }
+            }
+          }
+        });
+
+        return () => {
+          if (chartInstance.current) {
+            chartInstance.current.destroy();
+          }
+        };
+      }, [activeCompany, mainTab]);
+
+      const validateAndCalculateDCF = () => {
+        const { growthRate, discountRate, terminalGrowth, forecastPeriod } = dcfInputs;
+
+        if (growthRate < -15 || growthRate > 100) {
+          setDcfError('Growth rate must be realistically between -15% and 100%.');
+          setDcfValuationResult(null);
+          return;
+        }
+        if (discountRate <= 0 || discountRate > 30) {
+          setDcfError('Discount rate must be positive and under 30%.');
+          setDcfValuationResult(null);
+          return;
+        }
+        if (terminalGrowth < 0 || terminalGrowth >= discountRate) {
+          setDcfError('Terminal growth rate must be positive and strictly lower than the discount rate.');
+          setDcfValuationResult(null);
+          return;
+        }
+        if (forecastPeriod < 1 || forecastPeriod > 20) {
+          setDcfError('Forecast period must be between 1 and 20 years.');
+          setDcfValuationResult(null);
+          return;
+        }
+
+        setDcfError('');
+
+        // Valuation calculation FCF-based
+        const baseFCF = activeCompany.financialStatements.cashFlow[2].operating;
+        let totalPresentValue = 0;
+        let currentFCF = baseFCF;
+
+        for (let i = 1; i <= forecastPeriod; i++) {
+          currentFCF = currentFCF * (1 + growthRate / 100);
+          const discountFactor = Math.pow(1 + discountRate / 100, i);
+          totalPresentValue += currentFCF / discountFactor;
+        }
+
+        const terminalValue = (currentFCF * (1 + terminalGrowth / 100)) / ((discountRate - terminalGrowth) / 100);
+        const presentTerminalValue = terminalValue / Math.pow(1 + discountRate / 100, forecastPeriod);
+        const enterpriseValue = totalPresentValue + presentTerminalValue;
+
+        const baseIntrinsicValue = (enterpriseValue / (activeCompany.profile.marketCap / activeCompany.profile.currentPrice)).toFixed(2);
+        
+        // Scenarios
+        const bearValue = (baseIntrinsicValue * 0.75).toFixed(2);
+        const bullValue = (baseIntrinsicValue * 1.30).toFixed(2);
+
+        setDcfValuationResult({
+          intrinsic: parseFloat(baseIntrinsicValue),
+          bear: parseFloat(bearValue),
+          bull: parseFloat(bullValue)
+        });
+      };
+
+      const handleSearch = (tickerToSearch) => {
+        setSearchError('');
+        const query = (tickerToSearch || searchQuery).trim().toUpperCase();
+
+        if (!query) {
+          setSearchError('Search input cannot be blank.');
+          return;
+        }
+
+        if (query.length > 50) {
+          setSearchError('Search query is too long. Limit is 50 characters.');
+          return;
+        }
+
+        if (/[<>{}]|SELECT|INSERT|DELETE|DROP|UNION|SCRIPT/i.test(query)) {
+          setSearchError('Injection attempt or invalid characters detected.');
+          return;
+        }
+
+        const matchedTicker = Object.keys(COMPANY_DATABASE).find(ticker => 
+          ticker === query || 
+          COMPANY_DATABASE[ticker].profile.name.toUpperCase() === query
+        );
+
+        if (!matchedTicker) {
+          setSearchError('No matching company found. Please verify the company name or ticker symbol.');
+          return;
+        }
+
+        const companyData = COMPANY_DATABASE[matchedTicker];
+        setActiveCompany(companyData);
+        setActiveReport(null);
+        setMainTab('overview');
+        
+        if (!researchHistory.includes(matchedTicker)) {
+          setResearchHistory([matchedTicker, ...researchHistory.slice(0, 4)]);
+        }
+
+        if (!compareList.includes(matchedTicker)) {
+          setCompareList([...compareList, matchedTicker]);
+        }
+
+        setSearchSuggestions([]);
+      };
+
+      const handleGenerateReport = () => {
+        setIsGeneratingReport(true);
+        setAiReportLogs([]);
+        
+        const logs = [
+          'Initializing Equity Research Model v4.0...',
+          'Retrieving full Income Statements, Balance Sheets, Cash Flows...',
+          'Calculating comprehensive financial ratios (ROE, ROCE, Quick Ratio)...',
+          'Modeling Discounted Cash Flows & sensitivity matrix...',
+          'Analyzing business risks and industry tailwinds...',
+          'Formatting final research report markdown structure...'
+        ];
+
+        logs.forEach((log, index) => {
+          setTimeout(() => {
+            setAiReportLogs(prev => [...prev, `[INFO] ${log}`]);
+            if (index === logs.length - 1) {
+              setTimeout(() => {
+                setIsGeneratingReport(false);
+                setActiveReport(activeCompany.aiReport);
+                setMainTab('ai-report');
+              }, 800);
+            }
+          }, (index + 1) * 400);
+        });
+      };
+
+      const handleExportCSV = () => {
+        const { incomeStatement } = activeCompany.financialStatements;
+        let csvContent = "data:text/csv;charset=utf-8,";
+        csvContent += "Metric,Year 2023,Year 2024,Year 2025\n";
+        
+        const metrics = ['revenue', 'ebitda', 'netIncome', 'eps'];
+        metrics.forEach(m => {
+          const row = [m.toUpperCase(), ...incomeStatement.map(s => s[m])];
+          csvContent += row.join(",") + "\n";
+        });
+
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", `${activeCompany.profile.ticker}_financials.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      };
+
+      const handleSendChatMessage = () => {
+        if (!chatInput.trim()) return;
+
+        const inputClean = chatInput.trim().toLowerCase();
+        const isFinancial = /invest|buy|sell|ticker|revenue|debt|ratio|roe|growth|ebitda|competitor|valuation|sheet|profit|pe|reliance|tcs|infosys|apple/i.test(inputClean);
+
+        const userMessage = { role: 'user', content: chatInput };
+        setChatMessages(prev => [...prev, userMessage]);
+        setChatInput('');
+        setChatLoading(true);
+
+        setTimeout(() => {
+          let botResponse = "";
+          if (!isFinancial) {
+            botResponse = "I can only assist with equity research, valuation metrics, competitor comparisons, and financial statement interpretations. Please limit your questions to stock performance or corporate analysis.";
+          } else {
+            if (inputClean.includes('invest') || inputClean.includes('buy') || inputClean.includes('sell')) {
+              botResponse = `Based on the latest financial model for ${activeCompany?.profile.name || 'this ticker'}, we estimate a ${activeCompany?.aiReport.recommendation || 'Hold'} consensus. Please view the full AI Report for our detailed investment thesis.`;
+            } else if (inputClean.includes('roe') || inputClean.includes('return')) {
+              botResponse = `The ROE for this asset currently stands at ${activeCompany?.ratios.roe.value}%. This reflects ${activeCompany?.ratios.roe.desc}`;
+            } else if (inputClean.includes('compare') || inputClean.includes('versus')) {
+              botResponse = "TCS possesses higher return metrics (ROE ~37%) and zero debt, while Reliance demonstrates vast conglomerate cash-flow stability but relies on moderate leverage (D/E ~0.33) for telecommunications rollouts.";
+            } else {
+              botResponse = `Analyzing statement trends: Operating cash flow is ${formatCurrency(activeCompany?.financialStatements.cashFlow[2].operating * 10000000)}. Top-line growth remains positive at around 4% YoY.`;
+            }
+          }
+          setChatMessages(prev => [...prev, { role: 'assistant', content: botResponse }]);
+          setChatLoading(false);
+        }, 1000);
+      };
+
+      return (
+        <div className="min-h-screen flex flex-col">
+          {/* Terminal Header */}
+          <header className="bg-brand-card border-b border-brand-border px-6 py-4 flex justify-between items-center no-print">
+            <div className="flex items-center space-x-3">
+              <div className="h-8 w-8 rounded bg-gradient-to-tr from-brand-accent to-brand-cyan flex items-center justify-center font-bold text-lg text-white">Ω</div>
+              <div>
+                <h1 className="font-bold text-lg leading-tight tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-400">AGY RESEARCH TERMINAL</h1>
+                <p className="text-[10px] text-brand-cyan font-mono tracking-widest glow-glow">AI-POWERED EQUITY PLATFORM</p>
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-4">
+              <button 
+                onClick={() => setIsHowToUseOpen(true)}
+                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-brand-border bg-gray-900/60 hover:bg-gray-800 transition text-xs text-gray-300"
+              >
+                <i data-lucide="help-circle" className="w-4 h-4"></i>
+                <span>How to Use</span>
+              </button>
+            </div>
+          </header>
+
+          {/* Main Layout Container */}
+          <main className="flex-1 max-w-7xl w-full mx-auto p-4 lg:p-6 space-y-6">
+            
+            {/* Ticker Search Hub */}
+            <section className="bg-brand-card border border-brand-border rounded-xl p-5 relative overflow-hidden scanline no-print">
+              <div className="max-w-2xl mx-auto text-center space-y-4">
+                <h2 className="text-xl lg:text-2xl font-bold tracking-tight text-white flex justify-center items-center gap-2">
+                  Intelligent Global Equity Search
+                </h2>
+                <p className="text-sm text-gray-400 font-sans">Search NSE and global stocks by symbol, name, or ISIN code.</p>
+                
+                <div className="relative">
+                  <div className="flex">
+                    <input 
+                      type="text" 
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+                      placeholder="e.g. RELIANCE, TCS, AAPL..."
+                      className="flex-1 bg-gray-900 border border-brand-border text-white px-4 py-3 rounded-l-lg focus:outline-none focus:border-brand-accent transition text-sm font-semibold font-sans"
+                    />
+                    <button 
+                      onClick={() => handleSearch()}
+                      className="px-6 py-3 bg-brand-accent hover:bg-blue-600 text-white rounded-r-lg font-bold transition text-sm flex items-center space-x-2 font-sans"
+                    >
+                      <i data-lucide="search" className="w-4 h-4"></i>
+                      <span>Search</span>
+                    </button>
+                  </div>
+
+                  {/* Suggestions dropdown */}
+                  {searchSuggestions.length > 0 && (
+                    <div className="absolute left-0 right-0 mt-1.5 bg-gray-900 border border-brand-border rounded-lg shadow-xl z-20 overflow-hidden divide-y divide-brand-border">
+                      {searchSuggestions.map(ticker => (
+                        <button 
+                          key={ticker}
+                          onClick={() => handleSearch(ticker)}
+                          className="w-full text-left px-4 py-3 hover:bg-gray-800/80 transition flex justify-between items-center text-sm"
+                        >
+                          <span className="font-mono font-bold text-brand-cyan">{ticker}</span>
+                          <span className="text-gray-400 text-xs font-sans">{COMPANY_DATABASE[ticker].profile.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {searchError && (
+                  <div className="p-3 bg-brand-red/10 border border-brand-red/30 rounded-lg text-brand-red text-xs text-left flex items-start gap-2">
+                    <i data-lucide="alert-triangle" className="w-4 h-4 shrink-0 mt-0.5"></i>
+                    <span>{searchError}</span>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap justify-center gap-2 pt-2 text-xs">
+                  <span className="text-gray-500 font-mono self-center">RESEARCH HISTORY:</span>
+                  {researchHistory.map(ticker => (
+                    <button 
+                      key={ticker} 
+                      onClick={() => handleSearch(ticker)}
+                      className="px-2.5 py-1 rounded bg-gray-900/60 border border-brand-border text-gray-300 hover:text-white hover:border-gray-600 transition font-mono"
+                    >
+                      {ticker}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {activeCompany ? (
+              <div className="space-y-6">
+                
+                {/* Header info for loaded stock */}
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-brand-card border border-brand-border p-5 rounded-xl">
+                  <div>
+                    <div className="flex items-center space-x-2.5">
+                      <span className="px-2 py-0.5 bg-brand-cyan/20 border border-brand-cyan/30 text-brand-cyan font-mono text-xs rounded font-semibold">{activeCompany.profile.exchange}</span>
+                      <h2 className="text-2xl font-extrabold text-white tracking-wide font-sans">{activeCompany.profile.name}</h2>
+                      <span className="text-gray-400 font-mono text-lg">({activeCompany.profile.ticker})</span>
+                    </div>
+                    <p className="text-sm text-gray-400 mt-1 font-sans">{activeCompany.profile.sector} &bull; {activeCompany.profile.industry}</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="text-right">
+                      <p className="text-xs text-gray-400 font-mono font-sans">CURRENT PRICE</p>
+                      <p className="text-xl font-bold text-brand-green font-mono">{formatCurrency(activeCompany.profile.currentPrice)}</p>
+                    </div>
+                    <button 
+                      onClick={handleGenerateReport}
+                      className="px-5 py-2.5 bg-gradient-to-r from-brand-accent to-brand-cyan hover:opacity-95 text-white font-bold rounded-lg transition text-sm flex items-center space-x-2 shadow-lg shadow-brand-accent/20 font-sans"
+                    >
+                      <i data-lucide="cpu" className="w-4 h-4"></i>
+                      <span>Generate AI Research Report</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Navigation Tabs */}
+                <div className="flex border-b border-brand-border space-x-4 no-print font-sans">
+                  {['overview', 'financials', 'valuation', 'competitors', 'chat'].map(t => (
+                    <button
+                      key={t}
+                      onClick={() => setMainTab(t)}
+                      className={`pb-3 font-semibold text-sm border-b-2 capitalize transition ${
+                        mainTab === t ? 'border-brand-accent text-white' : 'border-transparent text-gray-400 hover:text-gray-200'
+                      }`}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                  {activeReport && (
+                    <button
+                      onClick={() => setMainTab('ai-report')}
+                      className={`pb-3 font-semibold text-sm border-b-2 capitalize transition flex items-center space-x-1.5 ${
+                        mainTab === 'ai-report' ? 'border-brand-cyan text-white' : 'border-transparent text-brand-cyan hover:opacity-80'
+                      }`}
+                    >
+                      <i data-lucide="file-text" className="w-4 h-4"></i>
+                      <span>AI REPORT</span>
+                    </button>
+                  )}
+                </div>
+
+                {/* TAB CONTENTS */}
+                
+                {/* 1. Overview */}
+                {mainTab === 'overview' && (
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 font-sans">
+                    
+                    {/* Visual Chart */}
+                    <div className="lg:col-span-2 bg-brand-card border border-brand-border rounded-xl p-5 flex flex-col h-[400px]">
+                      <h3 className="text-base font-bold text-white mb-4">Financial Statements (Last 3 Years)</h3>
+                      <div className="flex-1 relative">
+                        <canvas ref={statementChartRef}></canvas>
+                      </div>
+                    </div>
+
+                    {/* Key Metrics Info Grid */}
+                    <div className="bg-brand-card border border-brand-border rounded-xl p-5 space-y-4">
+                      <h3 className="text-base font-bold text-white">Market Capitalization Details</h3>
+                      <div className="grid grid-cols-2 gap-4 divide-y divide-brand-border/60">
+                        <div className="pt-2">
+                          <p className="text-xs text-gray-400 font-mono">MARKET CAP</p>
+                          <p className="text-sm font-semibold mt-0.5">{formatCurrency(activeCompany.profile.marketCap)}</p>
+                        </div>
+                        <div className="pt-2">
+                          <p className="text-xs text-gray-400 font-mono">ENTERPRISE VALUE</p>
+                          <p className="text-sm font-semibold mt-0.5">{formatCurrency(activeCompany.profile.enterpriseValue)}</p>
+                        </div>
+                        <div className="pt-2">
+                          <p className="text-xs text-gray-400 font-mono">52 WEEK RANGE</p>
+                          <p className="text-sm font-semibold mt-0.5 font-mono text-gray-200">
+                            {formatCurrency(activeCompany.profile.low52Week)} - {formatCurrency(activeCompany.profile.high52Week)}
+                          </p>
+                        </div>
+                        <div className="pt-2">
+                          <p className="text-xs text-gray-400 font-mono">LISTING EXCHANGE</p>
+                          <p className="text-sm font-semibold mt-0.5">{activeCompany.profile.listingExchange}</p>
+                        </div>
+                        <div className="pt-2">
+                          <p className="text-xs text-gray-400 font-mono">CEO</p>
+                          <p className="text-sm font-semibold mt-0.5">{activeCompany.profile.ceo}</p>
+                        </div>
+                        <div className="pt-2">
+                          <p className="text-xs text-gray-400 font-mono">EMPLOYEES</p>
+                          <p className="text-sm font-semibold mt-0.5">{activeCompany.profile.employees}</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Ratios & Shareholdings */}
+                    <div className="lg:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-6">
+                      
+                      {/* Shareholding breakdown */}
+                      <div className="bg-brand-card border border-brand-border rounded-xl p-5">
+                        <h3 className="text-base font-bold text-white mb-4">Ownership Shareholding Profile</h3>
+                        <div className="space-y-3">
+                          <div>
+                            <div className="flex justify-between text-xs font-mono text-gray-300">
+                              <span>PROMOTERS</span>
+                              <span>{activeCompany.profile.promoterHolding}%</span>
+                            </div>
+                            <div className="w-full bg-gray-800 h-2 rounded mt-1 overflow-hidden">
+                              <div className="bg-brand-accent h-full" style={{ width: `${activeCompany.profile.promoterHolding}%` }}></div>
+                            </div>
+                          </div>
+                          <div>
+                            <div className="flex justify-between text-xs font-mono text-gray-300">
+                              <span>INSTITUTIONAL</span>
+                              <span>{activeCompany.profile.institutionalHolding}%</span>
+                            </div>
+                            <div className="w-full bg-gray-800 h-2 rounded mt-1 overflow-hidden">
+                              <div className="bg-brand-cyan h-full" style={{ width: `${activeCompany.profile.institutionalHolding}%` }}></div>
+                            </div>
+                          </div>
+                          <div>
+                            <div className="flex justify-between text-xs font-mono text-gray-300">
+                              <span>PUBLIC / RETAIL</span>
+                              <span>{activeCompany.profile.publicHolding}%</span>
+                            </div>
+                            <div className="w-full bg-gray-800 h-2 rounded mt-1 overflow-hidden">
+                              <div className="bg-brand-green h-full" style={{ width: `${activeCompany.profile.publicHolding}%` }}></div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Ratio Heatmap Cards */}
+                      <div className="bg-brand-card border border-brand-border rounded-xl p-5">
+                        <h3 className="text-base font-bold text-white mb-4">Key Ratios Summary</h3>
+                        <div className="grid grid-cols-2 gap-3">
+                          {Object.keys(activeCompany.ratios).map(ratioKey => {
+                            const r = activeCompany.ratios[ratioKey];
+                            const healthColors = {
+                              healthy: 'border-l-brand-green text-brand-green bg-brand-green/5',
+                              moderate: 'border-l-brand-yellow text-brand-yellow bg-brand-yellow/5',
+                              weak: 'border-l-brand-red text-brand-red bg-brand-red/5'
+                            };
+                            return (
+                              <div key={ratioKey} className={`p-3 rounded border-l-4 border ${healthColors[r.health]} border-brand-border`}>
+                                <p className="text-[10px] text-gray-400 uppercase font-mono tracking-wider">{ratioKey}</p>
+                                <p className="text-lg font-bold font-mono mt-0.5">{r.value}%</p>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                    </div>
+                  </div>
+                )}
+
+                {/* 2. Financials */}
+                {mainTab === 'financials' && (
+                  <div className="bg-brand-card border border-brand-border rounded-xl p-5 space-y-6 font-sans">
+                    <div className="flex justify-between items-center">
+                      <div className="flex space-x-2">
+                        {['income', 'balance', 'cashflow'].map(tab => (
+                          <button
+                            key={tab}
+                            onClick={() => setFinancialTab(tab)}
+                            className={`px-4 py-2 text-xs font-bold rounded transition ${
+                              financialTab === tab ? 'bg-brand-accent text-white' : 'bg-gray-800 text-gray-400 hover:text-white'
+                            }`}
+                          >
+                            {tab.toUpperCase()} STATEMENT
+                          </button>
+                        ))}
+                      </div>
+                      <button 
+                        onClick={handleExportCSV}
+                        className="px-3.5 py-2 bg-gray-800 hover:bg-gray-700 text-white rounded font-bold text-xs transition flex items-center space-x-1.5"
+                      >
+                        <i data-lucide="download" className="w-3.5 h-3.5"></i>
+                        <span>Export CSV</span>
+                      </button>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr className="border-b border-brand-border text-xs text-gray-400 font-mono">
+                            <th className="py-3 px-4">Line Item (in Millions)</th>
+                            {activeCompany.financialStatements.years.map(y => (
+                              <th key={y} className="py-3 px-4 text-right">FY {y}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-brand-border/60 text-sm">
+                          {financialTab === 'income' && activeCompany.financialStatements.incomeStatement.map((row, i, arr) => (
+                            <tr key={row.year} className="hover:bg-gray-800/40">
+                              <td className="py-3 px-4 font-medium">Net Sales / Revenue</td>
+                              {arr.map(r => <td key={r.year} className="py-3 px-4 text-right font-mono">{r.revenue.toLocaleString()}</td>)}
+                            </tr>
+                          ))}
+                          {financialTab === 'income' && activeCompany.financialStatements.incomeStatement.map((row, i, arr) => (
+                            <tr key={row.year + 'ebitda'} className="hover:bg-gray-800/40">
+                              <td className="py-3 px-4 font-medium">EBITDA</td>
+                              {arr.map(r => <td key={r.year} className="py-3 px-4 text-right font-mono">{r.ebitda.toLocaleString()}</td>)}
+                            </tr>
+                          ))}
+                          {financialTab === 'income' && activeCompany.financialStatements.incomeStatement.map((row, i, arr) => (
+                            <tr key={row.year + 'net'} className="hover:bg-gray-800/40">
+                              <td className="py-3 px-4 font-medium">Net Profit Margin</td>
+                              {arr.map(r => <td key={r.year} className="py-3 px-4 text-right font-mono">{r.netIncome.toLocaleString()}</td>)}
+                            </tr>
+                          ))}
+
+                          {financialTab === 'balance' && activeCompany.financialStatements.balanceSheet.map((row, i, arr) => (
+                            <tr key={row.year} className="hover:bg-gray-800/40">
+                              <td className="py-3 px-4 font-medium">Total Assets</td>
+                              {arr.map(r => <td key={r.year} className="py-3 px-4 text-right font-mono">{r.assets.toLocaleString()}</td>)}
+                            </tr>
+                          ))}
+                          {financialTab === 'balance' && activeCompany.financialStatements.balanceSheet.map((row, i, arr) => (
+                            <tr key={row.year + 'liab'} className="hover:bg-gray-800/40">
+                              <td className="py-3 px-4 font-medium">Total Liabilities</td>
+                              {arr.map(r => <td key={r.year} className="py-3 px-4 text-right font-mono">{r.liabilities.toLocaleString()}</td>)}
+                            </tr>
+                          ))}
+                          {financialTab === 'balance' && activeCompany.financialStatements.balanceSheet.map((row, i, arr) => (
+                            <tr key={row.year + 'debt'} className="hover:bg-gray-800/40">
+                              <td className="py-3 px-4 font-medium">Total Borrowing / Debt</td>
+                              {arr.map(r => <td key={r.year} className="py-3 px-4 text-right font-mono">{r.debt.toLocaleString()}</td>)}
+                            </tr>
+                          ))}
+
+                          {financialTab === 'cashflow' && activeCompany.financialStatements.cashFlow.map((row, i, arr) => (
+                            <tr key={row.year} className="hover:bg-gray-800/40">
+                              <td className="py-3 px-4 font-medium">Cash from Operations</td>
+                              {arr.map(r => <td key={r.year} className="py-3 px-4 text-right font-mono">{r.operating.toLocaleString()}</td>)}
+                            </tr>
+                          ))}
+                          {financialTab === 'cashflow' && activeCompany.financialStatements.cashFlow.map((row, i, arr) => (
+                            <tr key={row.year + 'inv'} className="hover:bg-gray-800/40">
+                              <td className="py-3 px-4 font-medium">Cash from Investing</td>
+                              {arr.map(r => <td key={r.year} className="py-3 px-4 text-right font-mono">{r.investing.toLocaleString()}</td>)}
+                            </tr>
+                          ))}
+                          {financialTab === 'cashflow' && activeCompany.financialStatements.cashFlow.map((row, i, arr) => (
+                            <tr key={row.year + 'fin'} className="hover:bg-gray-800/40">
+                              <td className="py-3 px-4 font-medium">Cash from Financing</td>
+                              {arr.map(r => <td key={r.year} className="py-3 px-4 text-right font-mono">{r.financing.toLocaleString()}</td>)}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {/* 3. Valuation Model Playground */}
+                {mainTab === 'valuation' && (
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 font-sans">
+                    
+                    {/* Inputs card */}
+                    <div className="bg-brand-card border border-brand-border rounded-xl p-5 space-y-4">
+                      <h3 className="text-base font-bold text-white">Interactive DCF Parameters</h3>
+                      <div className="space-y-3">
+                        <div>
+                          <label className="text-xs text-gray-400 font-mono uppercase block mb-1">Growth Rate (%)</label>
+                          <input 
+                            type="number"
+                            value={dcfInputs.growthRate}
+                            onChange={(e) => setDcfInputs({...dcfInputs, growthRate: parseFloat(e.target.value) || 0})}
+                            className="w-full bg-gray-900 border border-brand-border text-white px-3 py-2 rounded focus:outline-none focus:border-brand-accent text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs text-gray-400 font-mono uppercase block mb-1">Discount Rate / WACC (%)</label>
+                          <input 
+                            type="number"
+                            value={dcfInputs.discountRate}
+                            onChange={(e) => setDcfInputs({...dcfInputs, discountRate: parseFloat(e.target.value) || 0})}
+                            className="w-full bg-gray-900 border border-brand-border text-white px-3 py-2 rounded focus:outline-none focus:border-brand-accent text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs text-gray-400 font-mono uppercase block mb-1">Terminal Growth (%)</label>
+                          <input 
+                            type="number"
+                            value={dcfInputs.terminalGrowth}
+                            onChange={(e) => setDcfInputs({...dcfInputs, terminalGrowth: parseFloat(e.target.value) || 0})}
+                            className="w-full bg-gray-900 border border-brand-border text-white px-3 py-2 rounded focus:outline-none focus:border-brand-accent text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs text-gray-400 font-mono uppercase block mb-1">Forecast Horizon (Years)</label>
+                          <input 
+                            type="number"
+                            value={dcfInputs.forecastPeriod}
+                            onChange={(e) => setDcfInputs({...dcfInputs, forecastPeriod: parseInt(e.target.value) || 0})}
+                            className="w-full bg-gray-900 border border-brand-border text-white px-3 py-2 rounded focus:outline-none focus:border-brand-accent text-sm"
+                          />
+                        </div>
+                      </div>
+
+                      {dcfError && (
+                        <div className="p-3 bg-brand-red/10 border border-brand-red/30 rounded text-brand-red text-xs">
+                          {dcfError}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Outputs card */}
+                    {dcfValuationResult && (
+                      <div className="lg:col-span-2 bg-brand-card border border-brand-border rounded-xl p-5 space-y-6">
+                        <h3 className="text-base font-bold text-white">Scenario Sensitivity Analysis</h3>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                          
+                          <div className="p-4 rounded-xl border border-brand-border bg-brand-red/5 text-center">
+                            <p className="text-xs text-gray-400 font-mono">BEAR CASE (-25%)</p>
+                            <p className="text-2xl font-bold text-brand-red font-mono mt-1">{formatCurrency(dcfValuationResult.bear)}</p>
+                          </div>
+
+                          <div className="p-4 rounded-xl border border-brand-border bg-brand-accent/5 text-center">
+                            <p className="text-xs text-gray-400 font-mono">BASE INTRINSIC VALUE</p>
+                            <p className="text-2xl font-bold text-brand-cyan font-mono mt-1">{formatCurrency(dcfValuationResult.intrinsic)}</p>
+                          </div>
+
+                          <div className="p-4 rounded-xl border border-brand-border bg-brand-green/5 text-center">
+                            <p className="text-xs text-gray-400 font-mono">BULL CASE (+30%)</p>
+                            <p className="text-2xl font-bold text-brand-green font-mono mt-1">{formatCurrency(dcfValuationResult.bull)}</p>
+                          </div>
+
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* 4. Competitor Comparisons */}
+                {mainTab === 'competitors' && (
+                  <div className="bg-brand-card border border-brand-border rounded-xl p-5 space-y-6 font-sans">
+                    <h3 className="text-base font-bold text-white">Peer Group Standing</h3>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr className="border-b border-brand-border text-xs text-gray-400 font-mono">
+                            <th className="py-3 px-4">Company</th>
+                            <th className="py-3 px-4 text-right">Price</th>
+                            <th className="py-3 px-4 text-right">PE Ratio</th>
+                            <th className="py-3 px-4 text-right">PB Ratio</th>
+                            <th className="py-3 px-4 text-right">ROE</th>
+                            <th className="py-3 px-4 text-right">Mcap</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-brand-border/60 text-sm">
+                          {Object.keys(COMPANY_DATABASE).map(ticker => {
+                            const c = COMPANY_DATABASE[ticker];
+                            return (
+                              <tr key={ticker} className={`hover:bg-gray-800/40 ${ticker === activeCompany.profile.ticker ? 'bg-brand-accent/5' : ''}`}>
+                                <td className="py-3 px-4 font-bold">
+                                  <span>{c.profile.name}</span>
+                                </td>
+                                <td className="py-3 px-4 text-right font-mono">{formatCurrency(c.profile.currentPrice)}</td>
+                                <td className="py-3 px-4 text-right font-mono">{c.profile.peRatio}x</td>
+                                <td className="py-3 px-4 text-right font-mono">{c.profile.pbRatio}x</td>
+                                <td className="py-3 px-4 text-right font-mono">{c.ratios.roe.value}%</td>
+                                <td className="py-3 px-4 text-right font-mono">{formatCurrency(c.profile.marketCap)}</td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {/* 5. Chat Assistant */}
+                {mainTab === 'chat' && (
+                  <div className="bg-brand-card border border-brand-border rounded-xl p-5 flex flex-col h-[500px] font-sans">
+                    <h3 className="text-base font-bold text-white mb-4">AGY Research Co-Pilot</h3>
+                    <div className="flex-1 overflow-y-auto space-y-4 mb-4 pr-2 text-xs">
+                      {chatMessages.map((msg, i) => (
+                        <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                          <div className={`max-w-[75%] rounded-lg p-3 leading-relaxed ${
+                            msg.role === 'user' ? 'bg-brand-accent text-white' : 'bg-gray-800 text-gray-300'
+                          }`}>
+                            {msg.content}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={chatInput}
+                        onChange={(e) => setChatInput(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && handleSendChatMessage()}
+                        placeholder="Ask about returns, margins, or relative performance..."
+                        className="flex-1 bg-gray-900 border border-brand-border text-white px-3 py-2 rounded focus:outline-none focus:border-brand-accent text-sm"
+                      />
+                      <button
+                        onClick={handleSendChatMessage}
+                        className="px-4 bg-brand-accent hover:bg-blue-600 text-white rounded font-bold text-sm transition"
+                      >
+                        Send
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* 6. AI Equity Report */}
+                {mainTab === 'ai-report' && activeReport && (
+                  <div className="bg-brand-card border border-brand-border rounded-xl p-6 space-y-6 font-sans">
+                    
+                    <div className="flex justify-between items-center border-b border-brand-border pb-4 no-print">
+                      <div className="flex items-center space-x-2 text-brand-cyan">
+                        <i data-lucide="file-text" className="w-5 h-5"></i>
+                        <span className="font-bold text-sm tracking-wider uppercase font-mono">Consolidated Analysis Report</span>
+                      </div>
+                      <button 
+                        onClick={() => window.print()}
+                        className="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-white rounded-lg text-xs font-bold transition flex items-center space-x-1.5"
+                      >
+                        <i data-lucide="printer" className="w-3.5 h-3.5"></i>
+                        <span>Print / Export PDF</span>
+                      </button>
+                    </div>
+
+                    <div className="p-5 rounded-xl border border-brand-border bg-gray-900/50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                      <div className="space-y-1">
+                        <p className="text-xs text-gray-400 font-mono uppercase">AGY ANALYST RECOMMENDATION</p>
+                        <div className="flex items-center gap-2">
+                          <span className={`text-2xl font-black ${
+                            activeReport.recommendation === 'BUY' ? 'text-brand-green' : 'text-brand-yellow'
+                          }`}>{activeReport.recommendation}</span>
+                          <span className="text-xs text-gray-500 font-mono">(Confidence: {activeReport.confidence})</span>
+                        </div>
+                      </div>
+                      <div className="max-w-xl">
+                        <p className="text-xs text-gray-400 leading-relaxed"><strong className="text-white">Investment Thesis:</strong> {activeReport.thesis}</p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-4">
+                      <div className="space-y-4">
+                        <h4 className="text-sm font-extrabold text-brand-cyan border-b border-brand-border/60 pb-1 uppercase tracking-wider font-mono">1. Business Summary</h4>
+                        <p className="text-xs text-gray-300 leading-relaxed">{activeReport.sections.businessSummary}</p>
+                      </div>
+
+                      <div className="space-y-4">
+                        <h4 className="text-sm font-extrabold text-brand-cyan border-b border-brand-border/60 pb-1 uppercase tracking-wider font-mono">2. Industry & Sector Dynamics</h4>
+                        <p className="text-xs text-gray-300 leading-relaxed">{activeReport.sections.industryOverview}</p>
+                      </div>
+
+                      <div className="space-y-4">
+                        <h4 className="text-sm font-extrabold text-brand-cyan border-b border-brand-border/60 pb-1 uppercase tracking-wider font-mono">3. Competitive Moat Analysis</h4>
+                        <p className="text-xs text-gray-300 leading-relaxed">{activeReport.sections.competitivePosition}</p>
+                      </div>
+
+                      <div className="space-y-4">
+                        <h4 className="text-sm font-extrabold text-brand-cyan border-b border-brand-border/60 pb-1 uppercase tracking-wider font-mono">4. Key Risk Vectors</h4>
+                        <p className="text-xs text-gray-300 leading-relaxed">{activeReport.sections.keyRisks}</p>
+                      </div>
+
+                      <div className="lg:col-span-2 space-y-4 pt-4">
+                        <h4 className="text-sm font-extrabold text-brand-cyan border-b border-brand-border/60 pb-1 uppercase tracking-wider font-mono">5. SWOT Matrix</h4>
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                          
+                          <div className="p-3 bg-brand-green/5 border border-brand-green/20 rounded-lg">
+                            <p className="text-xs font-bold text-brand-green mb-2">Strengths</p>
+                            <ul className="list-disc list-inside text-[11px] text-gray-400 space-y-1">
+                              {activeReport.sections.swot.strengths.map((s, idx) => <li key={idx}>{s}</li>)}
+                            </ul>
+                          </div>
+
+                          <div className="p-3 bg-brand-red/5 border border-brand-red/20 rounded-lg">
+                            <p className="text-xs font-bold text-brand-red mb-2">Weaknesses</p>
+                            <ul className="list-disc list-inside text-[11px] text-gray-400 space-y-1">
+                              {activeReport.sections.swot.weaknesses.map((s, idx) => <li key={idx}>{s}</li>)}
+                            </ul>
+                          </div>
+
+                          <div className="p-3 bg-brand-cyan/5 border border-brand-cyan/20 rounded-lg">
+                            <p className="text-xs font-bold text-brand-cyan mb-2">Opportunities</p>
+                            <ul className="list-disc list-inside text-[11px] text-gray-400 space-y-1">
+                              {activeReport.sections.swot.opportunities.map((s, idx) => <li key={idx}>{s}</li>)}
+                            </ul>
+                          </div>
+
+                          <div className="p-3 bg-brand-yellow/5 border border-brand-yellow/20 rounded-lg">
+                            <p className="text-xs font-bold text-brand-yellow mb-2">Threats</p>
+                            <ul className="list-disc list-inside text-[11px] text-gray-400 space-y-1">
+                              {activeReport.sections.swot.threats.map((s, idx) => <li key={idx}>{s}</li>)}
+                            </ul>
+                          </div>
+
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+              </div>
+            ) : (
+              /* Empty State / Dashboard Indices */
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 no-print font-sans">
+                
+                <div className="lg:col-span-2 bg-brand-card border border-brand-border rounded-xl p-6 relative overflow-hidden flex flex-col justify-between h-[300px]">
+                  <div>
+                    <h3 className="text-xl font-bold text-white tracking-wide">AGY Financial Terminal v2.1</h3>
+                    <p className="text-xs text-brand-cyan font-mono mt-1">ONLINE / NO DISRUPTIONS DETECTED</p>
+                    <p className="text-sm text-gray-400 mt-4 leading-relaxed max-w-lg">
+                      Analyze Indian and Global equities using our integrated AI research pipelines. Build instant DCF sensitivity matrices, compare competitor ratios, and download comprehensive research summaries.
+                    </p>
+                  </div>
+                  <div className="flex gap-4">
+                    <button 
+                      onClick={() => handleSearch('RELIANCE')}
+                      className="px-4 py-2 bg-brand-accent hover:bg-blue-600 text-white rounded font-bold text-xs transition"
+                    >
+                      Quick Demo: Reliance
+                    </button>
+                    <button 
+                      onClick={() => setIsHowToUseOpen(true)}
+                      className="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-white rounded font-bold text-xs transition"
+                    >
+                      Read Terminal Guide
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-brand-card border border-brand-border rounded-xl p-5 space-y-4">
+                  <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">Consolidated Indices</h3>
+                  <div className="space-y-3">
+                    <div className="flex justify-between items-center p-2 bg-gray-900/60 rounded border border-brand-border/60">
+                      <span className="text-xs font-bold text-white">NIFTY 50 (India)</span>
+                      <div className="text-right">
+                        <span className="text-xs font-mono font-bold text-brand-green">24,320.15 (+1.18%)</span>
+                      </div>
+                    </div>
+                    <div className="flex justify-between items-center p-2 bg-gray-900/60 rounded border border-brand-border/60">
+                      <span className="text-xs font-bold text-white">SENSEX (India)</span>
+                      <div className="text-right">
+                        <span className="text-xs font-mono font-bold text-brand-green">79,840.40 (+1.05%)</span>
+                      </div>
+                    </div>
+                    <div className="flex justify-between items-center p-2 bg-gray-900/60 rounded border border-brand-border/60">
+                      <span className="text-xs font-bold text-white">S&P 500 (US)</span>
+                      <div className="text-right">
+                        <span className="text-xs font-mono font-bold text-brand-green">5,580.20 (+0.44%)</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            )}
+
+          </main>
+
+          {/* AI Report Loader Stream Overlay */}
+          {isGeneratingReport && (
+            <div className="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+              <div className="bg-brand-card border border-brand-border rounded-xl max-w-xl w-full p-6 space-y-4 font-mono shadow-2xl">
+                <div className="flex items-center space-x-3 text-brand-cyan">
+                  <span className="relative flex h-3.5 w-3.5">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-brand-cyan"></span>
+                  </span>
+                  <span className="font-bold text-xs uppercase tracking-widest">Generating AI Equity Research Report</span>
+                </div>
+                
+                <div className="bg-black/80 rounded border border-brand-border p-4 h-[200px] overflow-y-auto text-[11px] text-brand-cyan/90 space-y-1.5">
+                  {aiReportLogs.map((log, i) => (
+                    <div key={i}>{log}</div>
+                  ))}
+                  <div className="animate-pulse">_</div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <HowToUseModal isOpen={isHowToUseOpen} onClose={() => setIsHowToUseOpen(false)} />
+        </div>
+      );
+    }
+
+    const rootElement = document.getElementById('root');
+    const root = ReactDOM.createRoot(rootElement);
+    root.render(<App />);
+  </script>
+</body>
+</html>
